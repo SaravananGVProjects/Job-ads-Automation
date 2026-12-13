@@ -1,0 +1,31 @@
+{
+  "_note": "Direct company career boards (public ATS APIs). Tokens are best guesses: if one is wrong the email footer lists it under 'boards not found' - just delete or fix it. Find a token in a company's careers URL, e.g. boards.greenhouse.io/<token>, jobs.lever.co/<token>, jobs.ashbyhq.com/<token>.",
+  "greenhouse": [
+    {"token": "anthropic",   "name": "Anthropic"},
+    {"token": "stripe",      "name": "Stripe"},
+    {"token": "databricks",  "name": "Databricks"},
+    {"token": "mongodb",     "name": "MongoDB"},
+    {"token": "cloudflare",  "name": "Cloudflare"},
+    {"token": "datadog",     "name": "Datadog"},
+    {"token": "gitlab",      "name": "GitLab"},
+    {"token": "grafanalabs", "name": "Grafana Labs"},
+    {"token": "checkoutcom", "name": "Checkout.com"},
+    {"token": "monzo",       "name": "Monzo"},
+    {"token": "zendesk",     "name": "Zendesk"},
+    {"token": "unity3d",     "name": "Unity"},
+    {"token": "twilio",      "name": "Twilio"},
+    {"token": "okta",        "name": "Okta"},
+    {"token": "hashicorp",   "name": "HashiCorp"},
+    {"token": "coreweave",   "name": "CoreWeave"}
+  ],
+  "lever": [
+    {"token": "spotify",  "name": "Spotify"},
+    {"token": "palantir", "name": "Palantir"},
+    {"token": "mistral",  "name": "Mistral AI"}
+  ],
+  "ashby": [
+    {"token": "openai",     "name": "OpenAI"},
+    {"token": "elevenlabs", "name": "ElevenLabs"},
+    {"token": "synthesia",  "name": "Synthesia"}
+  ]
+}

@@ -1,0 +1,5 @@
+# New Zealand employers you have CONFIRMED as accredited on the Immigration NZ site.
+# INZ only allows one-employer-at-a-time lookups, so a script cannot download the full list.
+# Check an employer here, then add its name below (one per line). Jobs from these employers
+# show up as "Verified employer".
+# https://www.immigration.govt.nz/new-zealand-visas/preparing-a-visa-application/working-in-nz/check-if-an-employer-is-accredited
