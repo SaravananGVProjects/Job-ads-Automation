@@ -541,14 +541,67 @@ def build_email(jobs, status):
     return plain + "\n\n" + "\n".join(status), body
 
 
+
 def send(plain, body):
+    import time
+
+    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
+        raise RuntimeError(
+            "GMAIL_USER or GMAIL_APP_PASSWORD is missing."
+        )
+
+    # Gmail App Passwords are sometimes copied with spaces.
+    app_password = GMAIL_APP_PASSWORD.replace(" ", "").strip()
+
     msg = EmailMessage()
-    msg["Subject"], msg["From"], msg["To"] = SUBJECT, GMAIL_USER, TO_EMAIL
+    msg["Subject"] = SUBJECT
+    msg["From"] = GMAIL_USER
+    msg["To"] = TO_EMAIL
     msg.set_content(plain)
     msg.add_alternative(body, subtype="html")
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as s:
-        s.login(GMAIL_USER, GMAIL_APP_PASSWORD)
-        s.send_message(msg)
+
+    last_error = None
+
+    for attempt in range(3):
+        try:
+            # Gmail SMTP with STARTTLS
+            with smtplib.SMTP(
+                "smtp.gmail.com",
+                587,
+                timeout=30
+            ) as server:
+
+                server.ehlo()
+                server.starttls(
+                    context=ssl.create_default_context()
+                )
+                server.ehlo()
+
+                server.login(GMAIL_USER, app_password)
+                server.send_message(msg)
+
+            print("Email successfully sent to:", TO_EMAIL)
+            return
+
+        except (
+            smtplib.SMTPServerDisconnected,
+            smtplib.SMTPConnectError,
+            TimeoutError,
+            OSError
+        ) as exc:
+            last_error = exc
+            print(
+                f"SMTP connection attempt {attempt + 1}/3 failed: "
+                f"{type(exc).__name__}: {exc}"
+            )
+
+            if attempt < 2:
+                time.sleep(5 * (attempt + 1))
+
+    raise RuntimeError(
+        f"Unable to send email after 3 attempts: {last_error}"
+    )
+
 
 
 def main():
