@@ -23,18 +23,17 @@ Job sources
 
 LinkedIn is NOT scraped (against its terms) - use LinkedIn job alerts, see README.
 
-Env: GMAIL_USER, GMAIL_APP_PASSWORD, TO_EMAIL, ADZUNA_APP_ID, ADZUNA_APP_KEY (optional)
+Env: GMAIL_TOKEN_JSON, TO_EMAIL, ADZUNA_APP_ID, ADZUNA_APP_KEY (optional)
      MAX_AGE_DAYS=14  SEND_EMPTY=1  TARGET_COUNTRIES=GB,NL,DE,IE,DK,NZ  MAX_CHECK=15
 Flag: --dry-run  (write digest_preview.html, send nothing)
 """
+import base64
 import csv
 import html
 import io
 import json
 import os
 import re
-import smtplib
-import ssl
 import sys
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
@@ -43,11 +42,12 @@ from urllib.parse import urljoin
 
 import requests
 from bs4 import BeautifulSoup
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
 
 SUBJECT = "Job ads Automation"
 TO_EMAIL = os.environ.get("TO_EMAIL") or "saravagv@gmail.com"
-GMAIL_USER = os.environ.get("GMAIL_USER")
-GMAIL_APP_PASSWORD = os.environ.get("GMAIL_APP_PASSWORD")
 ADZUNA_ID = os.environ.get("ADZUNA_APP_ID")
 ADZUNA_KEY = os.environ.get("ADZUNA_APP_KEY")
 MAX_AGE_DAYS = int(os.environ.get("MAX_AGE_DAYS") or 14)
@@ -541,67 +541,49 @@ def build_email(jobs, status):
     return plain + "\n\n" + "\n".join(status), body
 
 
+# ---------------------------------------------------------------- Gmail API send
+SCOPES = ["https://www.googleapis.com/auth/gmail.send"]
 
-def send(plain, body):
-    import time
 
-    if not GMAIL_USER or not GMAIL_APP_PASSWORD:
+def get_gmail_service():
+    creds = None
+    token_json = os.environ.get("GMAIL_TOKEN_JSON")
+    if token_json:
+        creds = Credentials.from_authorized_user_info(json.loads(token_json), SCOPES)
+    elif (HERE / "token.json").exists():
+        creds = Credentials.from_authorized_user_file(str(HERE / "token.json"), SCOPES)
+
+    if not creds:
         raise RuntimeError(
-            "GMAIL_USER or GMAIL_APP_PASSWORD is missing."
+            "No Gmail credentials found. Set GMAIL_TOKEN_JSON secret or place token.json next to script."
         )
 
-    # Gmail App Passwords are sometimes copied with spaces.
-    app_password = GMAIL_APP_PASSWORD.replace(" ", "").strip()
+    if not creds.valid:
+        if creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+            # If running locally, persist the refreshed token back to disk.
+            if not token_json:
+                (HERE / "token.json").write_text(creds.to_json())
+        else:
+            raise RuntimeError(
+                "Gmail token is invalid and has no refresh_token. Re-run local_auth.py and update GMAIL_TOKEN_JSON."
+            )
+
+    return build("gmail", "v1", credentials=creds)
+
+
+def send(plain, body):
+    service = get_gmail_service()
 
     msg = EmailMessage()
     msg["Subject"] = SUBJECT
-    msg["From"] = GMAIL_USER
     msg["To"] = TO_EMAIL
     msg.set_content(plain)
     msg.add_alternative(body, subtype="html")
 
-    last_error = None
-
-    for attempt in range(3):
-        try:
-            # Gmail SMTP with STARTTLS
-            with smtplib.SMTP(
-                "smtp.gmail.com",
-                587,
-                timeout=30
-            ) as server:
-
-                server.ehlo()
-                server.starttls(
-                    context=ssl.create_default_context()
-                )
-                server.ehlo()
-
-                server.login(GMAIL_USER, app_password)
-                server.send_message(msg)
-
-            print("Email successfully sent to:", TO_EMAIL)
-            return
-
-        except (
-            smtplib.SMTPServerDisconnected,
-            smtplib.SMTPConnectError,
-            TimeoutError,
-            OSError
-        ) as exc:
-            last_error = exc
-            print(
-                f"SMTP connection attempt {attempt + 1}/3 failed: "
-                f"{type(exc).__name__}: {exc}"
-            )
-
-            if attempt < 2:
-                time.sleep(5 * (attempt + 1))
-
-    raise RuntimeError(
-        f"Unable to send email after 3 attempts: {last_error}"
-    )
-
+    raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
+    service.users().messages().send(userId="me", body={"raw": raw}).execute()
+    print("Email successfully sent to:", TO_EMAIL)
 
 
 def main():
@@ -634,10 +616,13 @@ def main():
         (HERE / "digest_preview.html").write_text(body)
         print(plain)
         return
-    if not (GMAIL_USER and GMAIL_APP_PASSWORD):
-        sys.exit("GMAIL_USER / GMAIL_APP_PASSWORD not set")
+
+    if not (os.environ.get("GMAIL_TOKEN_JSON") or (HERE / "token.json").exists()):
+        sys.exit("GMAIL_TOKEN_JSON not set and token.json not found")
+
     if emailed or SEND_EMPTY or any("ERROR" in s for s in status):
         send(plain, body)
+
     seen.update(j["id"] for j in emailed)
     SEEN_FILE.write_text(json.dumps(sorted(seen)[-8000:], indent=1))
     print(f"Sent digest with {len(emailed)} new role(s).")
