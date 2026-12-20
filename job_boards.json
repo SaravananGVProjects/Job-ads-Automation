@@ -1,0 +1,39 @@
+{
+  "FI": [
+    {"name": "Work in Finland", "url": "https://tyomarkkinatori.fi/en/personal-customers/vacancies?locations=finland&query=devops", "item": "a[href*='/vacancies/']", "title": "h2, h3, a"},
+    {"name": "Duunitori", "url": "https://duunitori.fi/tyopaikat?search=devops", "item": "a[href*='/tyopaikat/']", "title": "h3, .job-title, a"},
+    {"name": "Academic Work FI", "url": "https://www.academicwork.fi/en/jobs?query=devops", "item": "a[href*='/jobs/']", "title": "h2, h3, a"}
+  ],
+  "NL": [
+    {"name": "IamExpat", "url": "https://www.iamexpat.nl/career/jobs?search=devops", "item": "a[href*='/career/job/']", "title": "h2, h3, a"},
+    {"name": "Brunel NL", "url": "https://www.brunel.nl/en/vacancies?search=devops", "item": "a[href*='/vacancies/']", "title": "h2, h3, a"},
+    {"name": "Hays NL", "url": "https://www.hays.nl/en/jobs?q=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Computer Futures NL", "url": "https://www.computerfutures.com/en-nl/jobs/?search=devops", "item": "a[href*='/jobs/']", "title": "h2, h3, a"}
+  ],
+  "IE": [
+    {"name": "IrishJobs", "url": "https://www.irishjobs.ie/Jobs/DevOps", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "TechJobs.ie", "url": "https://www.techjobs.ie/jobs/devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Cpl", "url": "https://www.cpl.com/jobs?search=devops", "item": "a[href*='/jobs/']", "title": "h2, h3, a"},
+    {"name": "Morgan McKinley", "url": "https://www.morganmckinley.com/ie/jobs?search=devops", "item": "a[href*='/jobs/']", "title": "h2, h3, a"},
+    {"name": "Reperio", "url": "https://www.reperio.com/jobs", "item": "a[href*='/jobs/']", "title": "h2, h3, a"}
+  ],
+  "NZ": [
+    {"name": "SEEK", "url": "https://www.seek.co.nz/devops-jobs?where=All+New+Zealand&visaSponsorship=true", "item": "a[href*='/job/']", "title": "h3, a"},
+    {"name": "Absolute IT", "url": "https://www.absoluteit.co.nz/jobs?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Evolve Recruitment", "url": "https://www.evolverecruitment.co.nz/jobs?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Consult Recruitment", "url": "https://www.consultrecruitment.co.nz/jobs?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Potentia", "url": "https://www.potentia.co.nz/jobs?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Beyond Recruitment", "url": "https://www.beyond.co.nz/jobs?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Hays NZ", "url": "https://www.hays.net.nz/en/jobs?q=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Robert Walters NZ", "url": "https://www.robertwalters.co.nz/jobs.html?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Trade Me Jobs", "url": "https://www.trademe.co.nz/jobs/it?search=devops", "item": "a[href*='/job/']", "title": "h3, a"}
+  ],
+  "DK": [
+    {"name": "Workindenmark", "url": "https://www.workindenmark.dk/find-a-job?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Jobindex", "url": "https://www.jobindex.dk/jobsoegning?q=devops", "item": "a[href*='/jobannonce/']", "title": "h2, h3, a"},
+    {"name": "Capax Recruitment", "url": "https://www.capax.dk/jobs?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "Tessero Group", "url": "https://www.tessero.com/jobs?search=devops", "item": "a[href*='/job/']", "title": "h2, h3, a"},
+    {"name": "The Hub", "url": "https://thehub.io/jobs?search=devops&location=denmark", "item": "a[href*='/jobs/']", "title": "h2, h3, a"},
+    {"name": "IT-Jobbank", "url": "https://www.it-jobbank.dk/jobsoegning?q=devops", "item": "a[href*='/jobannonce/']", "title": "h2, h3, a"}
+  ]
+}
