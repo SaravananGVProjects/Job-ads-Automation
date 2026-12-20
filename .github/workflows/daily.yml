@@ -30,6 +30,7 @@ jobs:
           TO_EMAIL: ${{ secrets.TO_EMAIL }}
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+          TARGET_COUNTRIES: GB,FI,NL,DE,IE,DK,NZ
 
       - name: Save list of jobs already sent
         working-directory: job-ads-automation

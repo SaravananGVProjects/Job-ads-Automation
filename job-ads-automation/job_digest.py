@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """
-Daily digest of Cloud / DevOps / SRE / Platform jobs in the UK, Netherlands, Germany,
-Ireland, Denmark and New Zealand (plus other EU countries via EuropeVisaJobs) that are
-either (a) explicitly visa/relocation-friendly or (b) posted by an employer that is on an
-OFFICIAL sponsor list:
+Daily digest of Cloud / DevOps / SRE / Platform jobs in the UK, Finland, Netherlands,
+Germany, Ireland, Denmark and New Zealand that are either (a) explicitly visa/relocation-friendly
+or (b) posted by an employer that is on an OFFICIAL sponsor list:
 
     UK  Home Office Register of Licensed Sponsors (Skilled Worker, A-rated)
     NL  IND public register of recognised sponsors (Work)
@@ -12,19 +11,13 @@ OFFICIAL sponsor list:
     NZ  Immigration NZ accredited employers (single-lookup only, so you maintain
         accredited_employers_nz.txt yourself)
 
-Tiers shown in the email
-    Confirmed         the job text itself mentions visa sponsorship / relocation support
-    Verified employer employer name found on an official list above (name match - verify)
-    Check             NZ only: real DevOps job, accreditation must be checked by you
-
 Job sources
-    Arbeitnow API, EuropeVisaJobs, Adzuna API (GB/NL/DE/NZ, needs free key),
-    direct company career boards via Greenhouse / Lever / Ashby public APIs (ats_boards.json)
-
-LinkedIn is NOT scraped (against its terms) - use LinkedIn job alerts, see README.
+    Arbeitnow API, EuropeVisaJobs, Adzuna API (GB/NL/DE/NZ, optional),
+    direct company career boards via Greenhouse / Lever / Ashby (ats_boards.json),
+    and generic HTML job boards configured in job_boards.json (FI/NL/IE/NZ/DK).
 
 Env: GMAIL_TOKEN_JSON, TO_EMAIL, ADZUNA_APP_ID, ADZUNA_APP_KEY (optional)
-     MAX_AGE_DAYS=14  SEND_EMPTY=1  TARGET_COUNTRIES=GB,NL,DE,IE,DK,NZ  MAX_CHECK=15
+     MAX_AGE_DAYS=14  SEND_EMPTY=1  TARGET_COUNTRIES=GB,FI,NL,DE,IE,DK,NZ  MAX_CHECK=15
 Flag: --dry-run  (write digest_preview.html, send nothing)
 """
 import base64
@@ -53,7 +46,7 @@ ADZUNA_KEY = os.environ.get("ADZUNA_APP_KEY")
 MAX_AGE_DAYS = int(os.environ.get("MAX_AGE_DAYS") or 14)
 SEND_EMPTY = (os.environ.get("SEND_EMPTY") or "1") == "1"
 MAX_CHECK = int(os.environ.get("MAX_CHECK") or 15)
-TARGET = set((os.environ.get("TARGET_COUNTRIES") or "GB,NL,DE,IE,DK,NZ").upper().split(","))
+TARGET = set((os.environ.get("TARGET_COUNTRIES") or "GB,FI,NL,DE,IE,DK,NZ").upper().split(","))
 
 HERE = Path(__file__).parent
 SEEN_FILE = HERE / "seen.json"
@@ -84,6 +77,7 @@ NEG = re.compile(
 COUNTRY_RX = {
     "GB": r"\b(united kingdom|uk|england|scotland|wales|northern ireland|london|manchester|"
           r"edinburgh|bristol|leeds|birmingham|glasgow|belfast|oxford|cardiff|sheffield)\b",
+    "FI": r"\b(finland|suomi|helsinki|espoo|tampere|turku|oulu|vantaa)\b",
     "NL": r"\b(netherlands|nederland|amsterdam|rotterdam|utrecht|eindhoven|the hague|den haag|"
           r"delft|leiden|groningen|breda|nl)\b",
     "DE": r"\b(germany|deutschland|berlin|munich|münchen|hamburg|cologne|köln|frankfurt|"
@@ -95,6 +89,7 @@ COUNTRY_RX = {
 COUNTRY_RX = {k: re.compile(v, re.I) for k, v in COUNTRY_RX.items()}
 REGISTER_LABEL = {
     "GB": "UK Home Office sponsor register",
+    "FI": "Finnish employer (no public register loader in this script)",
     "NL": "Dutch IND recognised-sponsor register",
     "IE": "Irish DETE permits-issued list",
     "DK": "Danish SIRI Fast-track certified list",
@@ -169,7 +164,7 @@ def get(url, **kw):
 SUFFIX = {"limited", "ltd", "plc", "llp", "llc", "inc", "incorporated", "corp", "corporation",
           "gmbh", "ag", "se", "bv", "nv", "as", "aps", "sa", "uc", "unlimited", "company", "co",
           "holding", "holdings", "the", "and", "uk", "europe", "ireland", "netherlands",
-          "denmark", "deutschland", "germany", "emea", "international", "b", "v", "n", "s",
+          "denmark", "deutschland", "germany", "emea", "international", "b", "v", "n", "o", "y",
           "a", "p", "services", "technologies", "technology"}
 
 
@@ -288,14 +283,13 @@ class Registers:
 
 
 def assess(title, text, company, cc, regs):
-    """-> (level, note) or None."""
     blob = f"{title} {text}"
     if NEG.search(blob):
         return None
     pos = POS.search(blob)
     if pos:
         return "Confirmed", "Posting says: " + snippet(blob, pos)
-    hit = regs.check(company, cc) if cc else None
+    hit = regs.check(company, cc) if cc in LOADERS else None
     if hit:
         return ("Verified employer",
                 f"Employer matches {REGISTER_LABEL[cc]}: \"{hit}\". The posting itself doesn't "
@@ -348,7 +342,7 @@ REGISTER_LINE = re.compile(
     r"^(UK Home Office register|Dutch IND register|Irish DETE permits list|Danish SIRI list|"
     r"[A-Za-z ]+ register|[A-Za-z ]+ list):\s*(.+)$")
 COUNTRY_LINE = re.compile(
-    r"((?:[A-Z][\w.'’ -]+,\s*)?(?:United Kingdom|Netherlands|Germany|Ireland|Spain|France|"
+    r"((?:[A-Z][\w.'’ -]+,\s*)?(?:United Kingdom|Netherlands|Germany|Ireland|Finland|Spain|France|"
     r"Denmark|Switzerland|Norway|Sweden|Austria|Portugal|Italy)(?: or remote)?)")
 
 
@@ -505,8 +499,51 @@ def fetch_ats(regs):
     return jobs, note
 
 
+# ---------------------------------------------------------------- source 5: generic job boards (job_boards.json)
+def fetch_boards(regs):
+    cfg_path = HERE / "job_boards.json"
+    if not cfg_path.exists():
+        raise SkipSource("job_boards.json not found")
+    cfg = json.loads(cfg_path.read_text())
+    jobs, ok, failed = [], 0, []
+    for cc, boards in cfg.items():
+        if cc.upper() not in TARGET:
+            continue
+        for b in boards:
+            name, url = b["name"], b["url"]
+            try:
+                soup = BeautifulSoup(get(url, timeout=30).text, "html.parser")
+                items = soup.select(b.get("item", "a"))
+                count_before = len(jobs)
+                seen_hrefs = set()
+                for a in items[:40]:
+                    href = a.get("href") or ""
+                    if not href or href in seen_hrefs:
+                        continue
+                    seen_hrefs.add(href)
+                    full_url = urljoin(url, href)
+                    title = clean(a.get_text(" "))
+                    if not title:
+                        continue
+                    if not relevant_title(title):
+                        continue
+                    # Board pages rarely expose dates in list view; assume recent
+                    dt = NOW
+                    res = assess(title, title, name, cc, regs)
+                    if res:
+                        jobs.append(mk(full_url, title, name, cc, dt, *res, full_url, name))
+                ok += 1
+            except Exception:
+                failed.append(name)
+    note = f"{ok} boards scraped"
+    if failed:
+        note += f"; failed/blocked: {', '.join(failed[:8])}"
+    return jobs, note
+
+
 SOURCES = [("Arbeitnow", fetch_arbeitnow), ("EuropeVisaJobs", fetch_evj),
-           ("Adzuna", fetch_adzuna), ("Company career boards", fetch_ats)]
+           ("Adzuna", fetch_adzuna), ("Company career boards", fetch_ats),
+           ("Job boards", fetch_boards)]
 
 
 # ---------------------------------------------------------------- email
@@ -514,8 +551,8 @@ LEVEL_ORDER = {"Confirmed": 0, "Verified employer": 1, "Check": 2}
 
 
 def build_email(jobs, status):
-    jobs = sorted(jobs, key=lambda j: j["dt"], reverse=True)          # newest first
-    jobs = sorted(jobs, key=lambda j: LEVEL_ORDER[j["level"]])        # then by tier
+    jobs = sorted(jobs, key=lambda j: j["dt"], reverse=True)
+    jobs = sorted(jobs, key=lambda j: LEVEL_ORDER[j["level"]])
     rows = "".join(
         "<tr>"
         f"<td><a href='{html.escape(j['url'] or '')}'>{html.escape(j['title'])}</a></td>"
@@ -561,7 +598,6 @@ def get_gmail_service():
     if not creds.valid:
         if creds.expired and creds.refresh_token:
             creds.refresh(Request())
-            # If running locally, persist the refreshed token back to disk.
             if not token_json:
                 (HERE / "token.json").write_text(creds.to_json())
         else:
@@ -574,13 +610,11 @@ def get_gmail_service():
 
 def send(plain, body):
     service = get_gmail_service()
-
     msg = EmailMessage()
     msg["Subject"] = SUBJECT
     msg["To"] = TO_EMAIL
     msg.set_content(plain)
     msg.add_alternative(body, subtype="html")
-
     raw = base64.urlsafe_b64encode(msg.as_bytes()).decode()
     service.users().messages().send(userId="me", body={"raw": raw}).execute()
     print("Email successfully sent to:", TO_EMAIL)
